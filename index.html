@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClinicFlow — Patient Follow-up Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pri: { 50:'#f0fdfa',100:'#ccfbf1',200:'#99f6e4',300:'#5eead4',400:'#2dd4bf',500:'#14b8a6',600:'#0d9488',700:'#0f766e',800:'#115e59',900:'#134e4a' },
+                        w: { 50:'#FAFAF9',100:'#F5F5F4',200:'#E7E5E4',300:'#D6D3D1',400:'#A8A29E',500:'#78716C',600:'#57534E',700:'#44403C',800:'#292524',900:'#1C1917' },
+                    },
+                    fontFamily: { display:['Space Grotesk','sans-serif'], body:['DM Sans','sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --sidebar-w: 260px;
+            --topbar-h: 64px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: #F5F3EF;
+            background-image: radial-gradient(circle, #E7E5E4 0.8px, transparent 0.8px);
+            background-size: 20px 20px;
+            color: #1C1917;
+            margin: 0; overflow: hidden; height: 100vh;
+        }
+        h1,h2,h3,h4,h5,h6 { font-family: 'Space Grotesk', sans-serif; }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-w); height: 100vh; position: fixed; left: 0; top: 0; z-index: 40;
+            background: linear-gradient(180deg, #1C1917 0%, #292524 100%);
+            display: flex; flex-direction: column; transition: transform 0.3s ease;
+        }
+        .sidebar-logo { padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sidebar-nav { flex: 1; padding: 12px; overflow-y: auto; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px;
+            color: #A8A29E; font-size: 14px; font-weight: 500; cursor: pointer;
+            transition: all 0.2s ease; margin-bottom: 2px; position: relative;
+        }
+        .nav-item:hover { color: #F5F5F4; background: rgba(255,255,255,0.06); }
+        .nav-item.active { color: #FFFFFF; background: rgba(13,148,136,0.2); }
+        .nav-item.active::before {
+            content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+            width: 3px; height: 20px; background: #0d9488; border-radius: 0 4px 4px 0;
+        }
+        .nav-item i { width: 20px; text-align: center; font-size: 15px; }
+        .nav-badge {
+            margin-left: auto; background: #DC2626; color: white; font-size: 11px; font-weight: 700;
+            padding: 1px 7px; border-radius: 10px; min-width: 20px; text-align: center;
+        }
+
+        /* Main area */
+        .main-wrap { margin-left: var(--sidebar-w); height: 100vh; display: flex; flex-direction: column; }
+        .topbar {
+            height: var(--topbar-h); background: rgba(255,255,255,0.85); backdrop-filter: blur(12px);
+            border-bottom: 1px solid #E7E5E4; display: flex; align-items: center;
+            padding: 0 28px; gap: 16px; flex-shrink: 0; position: sticky; top: 0; z-index: 30;
+        }
+        .content-area { flex: 1; overflow-y: auto; padding: 28px; }
+
+        /* Search */
+        .search-box {
+            display: flex; align-items: center; gap: 8px; background: #F5F5F4; border: 1px solid #E7E5E4;
+            border-radius: 10px; padding: 8px 14px; width: 320px; transition: all 0.2s;
+        }
+        .search-box:focus-within { border-color: #0d9488; background: white; box-shadow: 0 0 0 3px rgba(13,148,136,0.1); }
+        .search-box input { border: none; background: none; outline: none; font-size: 14px; width: 100%; font-family: 'DM Sans'; }
+        .search-box i { color: #A8A29E; font-size: 14px; }
+
+        /* Buttons */
+        .btn-primary {
+            background: #0d9488; color: white; border: none; padding: 8px 18px; border-radius: 10px;
+            font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            transition: all 0.2s; font-family: 'DM Sans';
+        }
+        .btn-primary:hover { background: #0f766e; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
+        .btn-secondary {
+            background: white; color: #44403C; border: 1px solid #E7E5E4; padding: 8px 18px; border-radius: 10px;
+            font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            transition: all 0.2s; font-family: 'DM Sans';
+        }
+        .btn-secondary:hover { background: #F5F5F4; border-color: #D6D3D1; }
+        .btn-sm { padding: 5px 12px; font-size: 13px; border-radius: 8px; }
+        .btn-danger { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+        .btn-danger:hover { background: #DC2626; color: white; }
+
+        /* Stat cards */
+        .stat-card {
+            background: white; border-radius: 14px; padding: 22px; border: 1px solid #E7E5E4;
+            transition: all 0.25s ease; position: relative; overflow: hidden;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+        .stat-card .stat-icon {
+            width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center;
+            justify-content: center; font-size: 18px; margin-bottom: 14px;
+        }
+        .stat-card .stat-value { font-family: 'Space Grotesk'; font-size: 32px; font-weight: 700; line-height: 1; }
+        .stat-card .stat-label { font-size: 13px; color: #78716C; margin-top: 4px; }
+        .stat-card::after {
+            content: ''; position: absolute; top: -30px; right: -30px; width: 100px; height: 100px;
+            border-radius: 50%; opacity: 0.06;
+        }
+
+        /* Kanban */
+        .kanban-container { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; min-height: calc(100vh - 160px); }
+        .kanban-container::-webkit-scrollbar { height: 6px; }
+        .kanban-container::-webkit-scrollbar-track { background: transparent; }
+        .kanban-container::-webkit-scrollbar-thumb { background: #D6D3D1; border-radius: 3px; }
+        .kanban-col {
+            min-width: 270px; max-width: 270px; background: rgba(255,255,255,0.5);
+            border-radius: 14px; border: 1px solid #E7E5E4; display: flex; flex-direction: column;
+            flex-shrink: 0; transition: all 0.2s;
+        }
+        .kanban-col.drag-over { border-color: #0d9488; background: rgba(13,148,136,0.04); box-shadow: 0 0 0 2px rgba(13,148,136,0.15); }
+        .kanban-col-header { padding: 16px 16px 12px; border-bottom: 1px solid #E7E5E4; }
+        .kanban-col-body { padding: 10px; flex: 1; overflow-y: auto; min-height: 80px; }
+        .kanban-col-body::-webkit-scrollbar { width: 4px; }
+        .kanban-col-body::-webkit-scrollbar-thumb { background: #D6D3D1; border-radius: 2px; }
+
+        /* Patient card */
+        .patient-card {
+            background: white; border-radius: 10px; padding: 14px; border: 1px solid #E7E5E4;
+            cursor: pointer; transition: all 0.2s ease; margin-bottom: 8px; position: relative;
+            border-left: 3px solid transparent;
+        }
+        .patient-card:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.06); border-color: #D6D3D1; }
+        .patient-card.dragging { opacity: 0.4; transform: rotate(2deg); }
+        .patient-card .card-avatar {
+            width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center;
+            justify-content: center; font-size: 12px; font-weight: 700; color: white; flex-shrink: 0;
+        }
+        .patient-card .card-due { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+        .card-due.overdue { color: #DC2626; font-weight: 600; }
+        .card-due.soon { color: #D97706; }
+        .card-due.normal { color: #78716C; }
+        .cycle-badge {
+            font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+            background: #F0FDFA; color: #0d9488; border: 1px solid #CCFBF1;
+        }
+        .overdue-pulse {
+            width: 8px; height: 8px; border-radius: 50%; background: #DC2626;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.4); }
+        }
+
+        /* Detail panel */
+        .detail-panel {
+            position: fixed; right: 0; top: 0; width: 480px; height: 100vh; background: white;
+            box-shadow: -8px 0 32px rgba(0,0,0,0.1); z-index: 50; transform: translateX(100%);
+            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1); display: flex; flex-direction: column;
+        }
+        .detail-panel.open { transform: translateX(0); }
+        .detail-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.2); z-index: 49;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .detail-overlay.open { opacity: 1; pointer-events: auto; }
+
+        /* Progress steps */
+        .progress-track { display: flex; align-items: center; gap: 0; padding: 16px 0; overflow-x: auto; }
+        .progress-step { display: flex; flex-direction: column; align-items: center; min-width: 60px; position: relative; }
+        .progress-dot {
+            width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 11px; font-weight: 700; border: 2px solid #E7E5E4;
+            background: white; color: #A8A29E; transition: all 0.3s; z-index: 1;
+        }
+        .progress-step.completed .progress-dot { background: #0d9488; border-color: #0d9488; color: white; }
+        .progress-step.active .progress-dot { border-color: #0d9488; color: #0d9488; box-shadow: 0 0 0 4px rgba(13,148,136,0.15); }
+        .progress-label { font-size: 10px; color: #A8A29E; margin-top: 6px; text-align: center; max-width: 70px; line-height: 1.2; }
+        .progress-step.completed .progress-label { color: #0d9488; font-weight: 600; }
+        .progress-step.active .progress-label { color: #1C1917; font-weight: 600; }
+        .progress-line { height: 2px; width: 30px; background: #E7E5E4; flex-shrink: 0; margin-bottom: 20px; }
+        .progress-line.completed { background: #0d9488; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 60;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.25s;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal-box {
+            background: white; border-radius: 16px; width: 520px; max-width: 95vw;
+            max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(0,0,0,0.15);
+            transform: scale(0.95) translateY(10px); transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+        }
+        .modal-overlay.open .modal-box { transform: scale(1) translateY(0); }
+
+        /* Form */
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; font-weight: 600; color: #44403C; margin-bottom: 6px; }
+        .form-input {
+            width: 100%; padding: 9px 14px; border: 1px solid #E7E5E4; border-radius: 10px;
+            font-size: 14px; font-family: 'DM Sans'; transition: all 0.2s; background: #FAFAF9;
+        }
+        .form-input:focus { outline: none; border-color: #0d9488; background: white; box-shadow: 0 0 0 3px rgba(13,148,136,0.1); }
+        .form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2378716C' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+        /* Toast */
+        .toast-container { position: fixed; top: 80px; right: 28px; z-index: 70; display: flex; flex-direction: column; gap: 8px; }
+        .toast {
+            background: white; border-radius: 12px; padding: 14px 18px; box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            display: flex; align-items: center; gap: 12px; min-width: 320px; max-width: 420px;
+            border: 1px solid #E7E5E4; transform: translateX(120%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+            font-size: 14px;
+        }
+        .toast.show { transform: translateX(0); }
+        .toast-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+
+        /* Notification dropdown */
+        .notif-dropdown {
+            position: absolute; top: 100%; right: 0; margin-top: 8px; width: 380px;
+            background: white; border-radius: 14px; box-shadow: 0 12px 48px rgba(0,0,0,0.12);
+            border: 1px solid #E7E5E4; z-index: 35; opacity: 0; pointer-events: none;
+            transform: translateY(-8px); transition: all 0.2s ease;
+        }
+        .notif-dropdown.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+        /* Table */
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .data-table th {
+            text-align: left; font-size: 12px; font-weight: 600; color: #78716C; text-transform: uppercase;
+            letter-spacing: 0.05em; padding: 10px 16px; border-bottom: 1px solid #E7E5E4; background: #FAFAF9;
+        }
+        .data-table th:first-child { border-radius: 10px 0 0 0; }
+        .data-table th:last-child { border-radius: 0 10px 0 0; }
+        .data-table td { padding: 14px 16px; border-bottom: 1px solid #F5F5F4; font-size: 14px; vertical-align: middle; }
+        .data-table tbody tr { transition: background 0.15s; cursor: pointer; }
+        .data-table tbody tr:hover { background: #FAFAF9; }
+
+        /* Role banner */
+        .role-banner {
+            background: #FFF7ED; border: 1px solid #FED7AA; color: #C2410C; padding: 8px 16px;
+            border-radius: 10px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px;
+        }
+
+        /* Action item */
+        .action-item {
+            background: white; border-radius: 12px; padding: 16px 20px; border: 1px solid #E7E5E4;
+            display: flex; align-items: center; gap: 16px; transition: all 0.2s; margin-bottom: 8px;
+        }
+        .action-item:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+        .action-item.urgency-overdue { border-left: 4px solid #DC2626; }
+        .action-item.urgency-today { border-left: 4px solid #D97706; }
+        .action-item.urgency-upcoming { border-left: 4px solid #0d9488; }
+
+        /* View-only overlay for clinician */
+        .view-only-badge {
+            display: inline-flex; align-items: center; gap: 6px; background: #EFF6FF; color: #1D4ED8;
+            padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+        }
+
+        /* Scrollbar */
+        .detail-panel-body::-webkit-scrollbar { width: 4px; }
+        .detail-panel-body::-webkit-scrollbar-thumb { background: #D6D3D1; border-radius: 2px; }
+
+        /* Animation */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeInUp 0.4s ease forwards; }
+        .delay-1 { animation-delay: 0.05s; opacity: 0; }
+        .delay-2 { animation-delay: 0.1s; opacity: 0; }
+        .delay-3 { animation-delay: 0.15s; opacity: 0; }
+        .delay-4 { animation-delay: 0.2s; opacity: 0; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+
+        /* Move dropdown */
+        .move-dropdown {
+            position: absolute; top: 100%; right: 0; z-index: 20; background: white;
+            border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); border: 1px solid #E7E5E4;
+            min-width: 200px; padding: 6px; display: none;
+        }
+        .move-dropdown.open { display: block; }
+        .move-dropdown-item {
+            padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+            display: flex; align-items: center; gap: 8px; transition: background 0.15s;
+        }
+        .move-dropdown-item:hover { background: #F5F5F4; }
+        .move-dropdown-item.current { background: #F0FDFA; color: #0d9488; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-pri-600 flex items-center justify-center">
+                    <i class="fa-solid fa-heart-pulse text-white text-sm"></i>
+                </div>
+                <div>
+                    <div class="text-white font-display font-bold text-base leading-tight">ClinicFlow</div>
+                    <div class="text-w-400 text-[11px] font-medium">Follow-up Tracker</div>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+        <div class="p-4 border-t border-white/[0.08]">
+            <div class="text-[11px] text-w-500 font-semibold uppercase tracking-wider mb-2 px-2">Current Role</div>
+            <select id="roleSelect" class="w-full bg-white/[0.06] text-w-300 text-sm rounded-10 border border-white/[0.1] px-3 py-2 font-body outline-none focus:border-pri-500" style="border-radius:10px;">
+                <option value="admin" style="color:#1C1917">Admin</option>
+                <option value="staff" style="color:#1C1917">Staff</option>
+                <option value="clinician" style="color:#1C1917">Clinician</option>
+            </select>
+            <div class="flex items-center gap-3 mt-4 px-2">
+                <div class="w-8 h-8 rounded-full bg-pri-700 flex items-center justify-center text-white text-xs font-bold">SM</div>
+                <div>
+                    <div class="text-white text-sm font-medium leading-tight">Sarah Mitchell</div>
+                    <div class="text-w-500 text-[11px]" id="roleDisplay">Admin</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrap">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" placeholder="Search patients by name..." id="searchInput" autocomplete="off">
+            </div>
+            <div class="flex-1"></div>
+            <div id="roleBanner"></div>
+            <div class="relative" id="notifWrapper">
+                <button class="relative w-9 h-9 rounded-10 flex items-center justify-center text-w-500 hover:text-w-700 hover:bg-w-100 transition-all" style="border-radius:10px;" id="notifBtn" aria-label="Notifications">
+                    <i class="fa-solid fa-bell text-[15px]"></i>
+                    <span id="notifBadge" class="absolute -top-0.5 -right-0.5 w-5 h-5 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center hidden">0</span>
+                </button>
+                <div class="notif-dropdown" id="notifDropdown"></div>
+            </div>
+            <button class="btn-primary" id="addPatientBtn">
+                <i class="fa-solid fa-plus text-sm"></i>
+                <span>Add Patient</span>
+            </button>
+        </header>
+
+        <!-- Content -->
+        <div class="content-area" id="contentArea"></div>
+    </div>
+
+    <!-- Detail Panel Overlay -->
+    <div class="detail-overlay" id="detailOverlay"></div>
+    <!-- Detail Panel -->
+    <div class="detail-panel" id="detailPanel">
+        <div class="detail-panel-body" id="detailPanelBody" style="overflow-y:auto; flex:1;"></div>
+    </div>
+
+    <!-- Add Patient Modal -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-box" id="addModalBox"></div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+    /* ============================================================
+       DATA & STATE
+       ============================================================ */
+    const stages = [
+        { id:'consultation', name:'Consultation Done', icon:'fa-clipboard-check', color:'#0D9488' },
+        { id:'labs', name:'Labs & Eligibility', icon:'fa-flask-vial', color:'#B45309' },
+        { id:'payment', name:'Payment Pending', icon:'fa-credit-card', color:'#D97706' },
+        { id:'prescription', name:'Rx & Medication', icon:'fa-prescription-bottle-medical', color:'#0369A1' },
+        { id:'treatment', name:'Treatment Active', icon:'fa-syringe', color:'#059669' },
+        { id:'followup', name:'Follow-up Due', icon:'fa-calendar-day', color:'#DC2626' },
+        { id:'new_cycle', name:'New Cycle', icon:'fa-arrow-rotate-right', color:'#0891B2' },
+    ];
+
+    let patients = [
+        { id:1, name:'Alice Johnson', age:34, phone:'(555) 234-5678', email:'alice.j@email.com', stage:'treatment', nextAction:'Monthly follow-up call', dueDate:'2025-07-15', notes:'Responds well to treatment. Weight loss on track. No adverse effects reported.', treatmentCycle:2, startDate:'2025-03-10', overdue:false },
+        { id:2, name:'Bob Miller', age:45, phone:'(555) 345-6789', email:'bob.m@email.com', stage:'labs', nextAction:'Review lab results for eligibility', dueDate:'2025-07-08', notes:'Waiting on blood work results from external lab. Expected by end of week.', treatmentCycle:1, startDate:'2025-06-28', overdue:false },
+        { id:3, name:'Carol Davis', age:29, phone:'(555) 456-7890', email:'carol.d@email.com', stage:'payment', nextAction:'Send payment link', dueDate:'2025-07-05', notes:'Eligibility confirmed. Patient expressed interest in proceeding.', treatmentCycle:1, startDate:'2025-06-25', overdue:true },
+        { id:4, name:'David Chen', age:52, phone:'(555) 567-8901', email:'david.c@email.com', stage:'followup', nextAction:'Schedule monthly follow-up', dueDate:'2025-06-30', notes:'Follow-up is overdue. Multiple calls made, no response. Consider sending email.', treatmentCycle:3, startDate:'2025-01-15', overdue:true },
+        { id:5, name:'Elena Rodriguez', age:38, phone:'(555) 678-9012', email:'elena.r@email.com', stage:'prescription', nextAction:'Confirm medication delivery', dueDate:'2025-07-10', notes:'Prescription submitted to pharmacy. Awaiting delivery confirmation.', treatmentCycle:1, startDate:'2025-06-20', overdue:false },
+        { id:6, name:'Frank Wilson', age:41, phone:'(555) 789-0123', email:'frank.w@email.com', stage:'consultation', nextAction:'Schedule lab appointment', dueDate:'2025-07-03', notes:'Initial consultation completed. Needs lab work before eligibility review.', treatmentCycle:1, startDate:'2025-07-01', overdue:true },
+        { id:7, name:'Grace Kim', age:31, phone:'(555) 890-1234', email:'grace.k@email.com', stage:'treatment', nextAction:'Monthly check-in', dueDate:'2025-07-20', notes:'First cycle going well. No side effects reported. Good adherence.', treatmentCycle:1, startDate:'2025-05-15', overdue:false },
+        { id:8, name:'Henry Thompson', age:47, phone:'(555) 901-2345', email:'henry.t@email.com', stage:'new_cycle', nextAction:'Send new payment link for cycle 3', dueDate:'2025-07-06', notes:'Completed cycle 2 successfully. Ready to begin cycle 3.', treatmentCycle:3, startDate:'2025-02-01', overdue:false },
+        { id:9, name:'Iris Patel', age:36, phone:'(555) 012-3456', email:'iris.p@email.com', stage:'payment', nextAction:'Follow up on unpaid invoice', dueDate:'2025-07-02', notes:'Payment link sent 5 days ago. No payment received yet. Follow up required.', treatmentCycle:1, startDate:'2025-06-22', overdue:true },
+        { id:10, name:'James O\'Brien', age:55, phone:'(555) 123-4567', email:'james.ob@email.com', stage:'labs', nextAction:'Lab results expected', dueDate:'2025-07-12', notes:'Labs drawn on 6/28. Results expected within 5-7 business days.', treatmentCycle:1, startDate:'2025-06-28', overdue:false },
+    ];
+
+    let nextId = 11;
+
+    const state = {
+        currentView: 'dashboard',
+        role: 'admin',
+        selectedPatientId: null,
+        detailOpen: false,
+        addModalOpen: false,
+        searchQuery: '',
+        notifOpen: false,
+    };
+
+    /* ============================================================
+       HELPERS
+       ============================================================ */
+    function getStage(id) { return stages.find(s => s.id === id); }
+    function getStageIndex(id) { return stages.findIndex(s => s.id === id); }
+    function getPatient(id) { return patients.find(p => p.id === id); }
+    function getInitials(name) { return name.split(' ').map(w => w[0]).join('').toUpperCase(); }
+    function formatDate(dateStr) {
+        if (!dateStr) return '—';
+        const d = new Date(dateStr + 'T00:00:00');
+        return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+    }
+    function getDueStatus(dateStr) {
+        if (!dateStr) return 'normal';
+        const today = new Date(); today.setHours(0,0,0,0);
+        const due = new Date(dateStr + 'T00:00:00');
+        const diff = (due - today) / (1000*60*60*24);
+        if (diff < 0) return 'overdue';
+        if (diff <= 2) return 'soon';
+        return 'normal';
+    }
+    function getDueLabel(dateStr) {
+        if (!dateStr) return '';
+        const today = new Date(); today.setHours(0,0,0,0);
+        const due = new Date(dateStr + 'T00:00:00');
+        const diff = Math.round((due - today) / (1000*60*60*24));
+        if (diff < 0) return `${Math.abs(diff)} day${Math.abs(diff)!==1?'s':''} overdue`;
+        if (diff === 0) return 'Due today';
+        if (diff === 1) return 'Due tomorrow';
+        if (diff <= 7) return `Due in ${diff} days`;
+        return formatDate(dateStr);
+    }
+    function canEdit() { return state.role === 'admin' || state.role === 'staff'; }
+    function canDelete() { return state.role === 'admin'; }
+    function isViewOnly() { return state.role === 'clinician'; }
+
+    function getFilteredPatients() {
+        if (!state.searchQuery) return patients;
+        const q = state.searchQuery.toLowerCase();
+        return patients.filter(p => p.name.toLowerCase().includes(q));
+    }
+
+    /* ============================================================
+       TOAST
+       ============================================================ */
+    function showToast(message, type='info') {
+        const container = document.getElementById('toastContainer');
+        const colors = { success:'#059669', danger:'#DC2626', info:'#0d9488', warning:'#D97706' };
+        const icons = { success:'fa-check', danger:'fa-exclamation', info:'fa-info', warning:'fa-triangle-exclamation' };
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `
+            <div class="toast-icon" style="background:${colors[type]}15; color:${colors[type]}"><i class="fa-solid ${icons[type]}"></i></div>
+            <div style="flex:1; font-weight:500;">${message}</div>
+            <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;color:#A8A29E;padding:4px;"><i class="fa-solid fa-xmark"></i></button>
+        `;
+        container.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 350); }, 4000);
+    }
+
+    /* ============================================================
+       NAVIGATION
+       ============================================================ */
+    const navItems = [
+        { id:'dashboard', icon:'fa-grid-2', label:'Dashboard' },
+        { id:'pipeline', icon:'fa-columns', label:'Pipeline' },
+        { id:'patients', icon:'fa-users', label:'Patients' },
+        { id:'actions', icon:'fa-list-check', label:'Daily Actions' },
+        { id:'reminders', icon:'fa-bell', label:'Reminders' },
+    ];
+
+    function renderNav() {
+        const nav = document.getElementById('sidebarNav');
+        const overdueCount = patients.filter(p => p.overdue).length;
+        nav.innerHTML = navItems.map(item => `
+            <div class="nav-item ${state.currentView === item.id ? 'active' : ''}" data-view="${item.id}">
+                <i class="fa-solid ${item.icon}"></i>
+                <span>${item.label}</span>
+                ${item.id === 'reminders' && overdueCount > 0 ? `<span class="nav-badge">${overdueCount}</span>` : ''}
+            </div>
+        `).join('');
+        nav.querySelectorAll('.nav-item').forEach(el => {
+            el.addEventListener('click', () => navigateTo(el.dataset.view));
+        });
+    }
+
+    function navigateTo(view) {
+        if (state.currentView === view) return;
+        state.currentView = view;
+        closeDetailPanel();
+        renderNav();
+        renderContent();
+    }
+
+    /* ============================================================
+       ROLE MANAGEMENT
+       ============================================================ */
+    function updateRoleUI() {
+        const role = state.role;
+        document.getElementById('roleDisplay').textContent = role.charAt(0).toUpperCase() + role.slice(1);
+        document.getElementById('addPatientBtn').style.display = isViewOnly() ? 'none' : 'flex';
+        const banner = document.getElementById('roleBanner');
+        if (isViewOnly()) {
+            banner.innerHTML = `<div class="role-banner"><i class="fa-solid fa-eye"></i> View Only Mode — Clinician Access</div>`;
+        } else {
+            banner.innerHTML = '';
+        }
+        renderNav();
+        renderContent();
+        if (state.detailOpen) renderDetailPanel(state.selectedPatientId);
+    }
+
+    /* ============================================================
+       NOTIFICATIONS
+       ============================================================ */
+    function getNotifications() {
+        const notifs = [];
+        patients.forEach(p => {
+            if (p.overdue) {
+                notifs.push({ id:'o-'+p.id, type:'danger', icon:'fa-circle-exclamation', msg:`${p.name} — ${p.nextAction}`, sub:getDueLabel(p.dueDate), patientId:p.id });
+            }
+        });
+        const todayActions = patients.filter(p => !p.overdue && getDueStatus(p.dueDate) === 'soon');
+        todayActions.forEach(p => {
+            notifs.push({ id:'s-'+p.id, type:'warning', icon:'fa-clock', msg:`${p.name} — ${p.nextAction}`, sub:getDueLabel(p.dueDate), patientId:p.id });
+        });
+        return notifs;
+    }
+
+    function renderNotifBadge() {
+        const count = getNotifications().length;
+        const badge = document.getElementById('notifBadge');
+        if (count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
+        else { badge.classList.add('hidden'); }
+    }
+
+    function renderNotifDropdown() {
+        const notifs = getNotifications();
+        const dd = document.getElementById('notifDropdown');
+        if (notifs.length === 0) {
+            dd.innerHTML = `<div class="p-6 text-center text-w-400 text-sm"><i class="fa-solid fa-bell-slash text-2xl mb-2 block text-w-300"></i>No pending notifications</div>`;
+        } else {
+            dd.innerHTML = `
+                <div class="px-4 py-3 border-b border-w-200 flex items-center justify-between">
+                    <span class="font-display font-semibold text-sm">Notifications</span>
+                    <span class="text-xs text-w-400">${notifs.length} pending</span>
+                </div>
+                <div style="max-height:320px; overflow-y:auto;">
+                    ${notifs.map(n => `
+                        <div class="px-4 py-3 flex items-start gap-3 hover:bg-w-50 cursor-pointer transition-colors border-b border-w-100 last:border-0" data-patient="${n.patientId}">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5" style="background:${n.type==='danger'?'#FEE2E2':'#FEF3C7'}; color:${n.type==='danger'?'#DC2626':'#D97706'}">
+                                <i class="fa-solid ${n.icon} text-xs"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-w-800 leading-snug">${n.msg}</div>
+                                <div class="text-xs mt-0.5" style="color:${n.type==='danger'?'#DC2626':'#D97706'}">${n.sub}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            dd.querySelectorAll('[data-patient]').forEach(el => {
+                el.addEventListener('click', () => {
+                    const pid = parseInt(el.dataset.patient);
+                    openDetailPanel(pid);
+                    toggleNotif(false);
+                });
+            });
+        }
+    }
+
+    function toggleNotif(force) {
+        state.notifOpen = force !== undefined ? force : !state.notifOpen;
+        document.getElementById('notifDropdown').classList.toggle('open', state.notifOpen);
+    }
+
+    /* ============================================================
+       RENDER: DASHBOARD
+       ============================================================ */
+    function renderDashboard() {
+        const total = patients.length;
+        const active = patients.filter(p => p.stage === 'treatment').length;
+        const overdue = patients.filter(p => p.overdue).length;
+        const todayActions = patients.filter(p => getDueStatus(p.dueDate) !== 'normal').length;
+        const byStage = stages.map(s => ({ ...s, count: patients.filter(p => p.stage === s.id).length }));
+
+        return `
+            <div class="mb-6 animate-in">
+                <h1 class="font-display text-2xl font-bold text-w-900">Dashboard</h1>
+                <p class="text-w-500 text-sm mt-1">Overview of patient follow-up workflows</p>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-4 gap-5 mb-8">
+                <div class="stat-card animate-in delay-1">
+                    <div class="stat-icon" style="background:#F0FDFA; color:#0D9488;"><i class="fa-solid fa-users"></i></div>
+                    <div class="stat-value text-w-900">${total}</div>
+                    <div class="stat-label">Total Patients</div>
+                    <div style="position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;background:#0D9488;opacity:0.05;"></div>
+                </div>
+                <div class="stat-card animate-in delay-2">
+                    <div class="stat-icon" style="background:#ECFDF5; color:#059669;"><i class="fa-solid fa-syringe"></i></div>
+                    <div class="stat-value text-w-900">${active}</div>
+                    <div class="stat-label">Active Treatment</div>
+                    <div style="position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;background:#059669;opacity:0.05;"></div>
+                </div>
+                <div class="stat-card animate-in delay-3">
+                    <div class="stat-icon" style="background:#FEF2F2; color:#DC2626;"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="stat-value" style="color:#DC2626;">${overdue}</div>
+                    <div class="stat-label">Overdue Actions</div>
+                    <div style="position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;background:#DC2626;opacity:0.05;"></div>
+                </div>
+                <div class="stat-card animate-in delay-4">
+                    <div class="stat-icon" style="background:#FFFBEB; color:#D97706;"><i class="fa-solid fa-clock"></i></div>
+                    <div class="stat-value text-w-900">${todayActions}</div>
+                    <div class="stat-label">Needs Attention</div>
+                    <div style="position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;background:#D97706;opacity:0.05;"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6">
+                <!-- Pipeline Distribution -->
+                <div class="col-span-2 bg-white rounded-2xl border border-w-200 p-6 animate-in delay-2">
+                    <h3 class="font-display font-semibold text-w-800 mb-5">Pipeline Distribution</h3>
+                    <div class="space-y-3">
+                        ${byStage.map(s => {
+                            const pct = total > 0 ? (s.count / total * 100) : 0;
+                            return `
+                            <div class="flex items-center gap-3">
+                                <div class="w-36 text-sm text-w-600 flex items-center gap-2 flex-shrink-0">
+                                    <i class="fa-solid ${s.icon} text-xs" style="color:${s.color}; width:14px; text-align:center;"></i>
+                                    <span class="truncate">${s.name}</span>
+                                </div>
+                                <div class="flex-1 h-7 bg-w-100 rounded-lg overflow-hidden relative">
+                                    <div class="h-full rounded-lg transition-all duration-700" style="width:${Math.max(pct, 2)}%; background:${s.color}; opacity:0.85;"></div>
+                                </div>
+                                <span class="text-sm font-semibold text-w-700 w-8 text-right">${s.count}</span>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- Overdue Alerts -->
+                <div class="bg-white rounded-2xl border border-w-200 p-6 animate-in delay-3">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-display font-semibold text-w-800">Overdue Alerts</h3>
+                        <span class="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">${overdue}</span>
+                    </div>
+                    ${overdue === 0 ? '<div class="text-center py-8 text-w-400 text-sm"><i class="fa-solid fa-circle-check text-2xl mb-2 block text-green-400"></i>All caught up!</div>' :
+                    patients.filter(p => p.overdue).map(p => `
+                        <div class="flex items-center gap-3 p-3 rounded-xl hover:bg-red-50/50 cursor-pointer transition-colors mb-1" data-patient="${p.id}">
+                            <div class="overdue-pulse flex-shrink-0"></div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-w-800 truncate">${p.name}</div>
+                                <div class="text-xs text-red-600 mt-0.5">${getDueLabel(p.dueDate)}</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-xs text-w-300"></i>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    /* ============================================================
+       RENDER: PIPELINE (KANBAN)
+       ============================================================ */
+    function renderPipeline() {
+        const filtered = getFilteredPatients();
+        return `
+            <div class="mb-5 flex items-center justify-between animate-in">
+                <div>
+                    <h1 class="font-display text-2xl font-bold text-w-900">Pipeline</h1>
+                    <p class="text-w-500 text-sm mt-1">Drag patients between stages to update their workflow</p>
+                </div>
+                ${state.searchQuery ? `<span class="text-sm text-w-500">${filtered.length} result${filtered.length!==1?'s':''} for "${state.searchQuery}"</span>` : ''}
+            </div>
+            <div class="kanban-container" id="kanbanContainer">
+                ${stages.map(stage => {
+                    const stagePatients = filtered.filter(p => p.stage === stage.id);
+                    const hasOverdue = stagePatients.some(p => p.overdue);
+                    return `
+                    <div class="kanban-col" data-stage="${stage.id}" ${!isViewOnly() ? '' : 'style="pointer-events:none;"'}>
+                        <div class="kanban-col-header">
+                            <div class="flex items-center gap-2 mb-1">
+                                <div class="w-6 h-6 rounded-md flex items-center justify-center" style="background:${stage.color}15; color:${stage.color};">
+                                    <i class="fa-solid ${stage.icon}" style="font-size:11px;"></i>
+                                </div>
+                                <span class="font-display font-semibold text-sm text-w-800">${stage.name}</span>
+                                ${hasOverdue ? '<div class="overdue-pulse ml-auto"></div>' : ''}
+                            </div>
+                            <span class="text-xs text-w-400 font-medium">${stagePatients.length} patient${stagePatients.length!==1?'s':''}</span>
+                        </div>
+                        <div class="kanban-col-body" data-stage="${stage.id}">
+                            ${stagePatients.length === 0 ? `<div class="text-center py-6 text-w-300 text-xs"><i class="fa-solid fa-inbox text-lg mb-1 block"></i>No patients</div>` :
+                            stagePatients.map(p => renderPatientCard(p, stage)).join('')}
+                        </div>
+                    </div>`;
+                }).join('')}
+            </div>
+        `;
+    }
+
+    function renderPatientCard(p, stage) {
+        const dueStatus = getDueStatus(p.dueDate);
+        return `
+            <div class="patient-card" draggable="${canEdit()}" data-patient="${p.id}" style="border-left-color:${stage.color};">
+                <div class="flex items-start gap-3">
+                    <div class="card-avatar" style="background:${stage.color};">${getInitials(p.name)}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-semibold text-w-800 truncate">${p.name}</span>
+                            <span class="cycle-badge">C${p.treatmentCycle}</span>
+                        </div>
+                        <div class="text-xs text-w-500 mt-1 truncate">${p.nextAction}</div>
+                        <div class="card-due ${dueStatus} mt-2">
+                            ${p.overdue ? '<div class="overdue-pulse" style="width:6px;height:6px;"></div>' : '<i class="fa-regular fa-calendar" style="font-size:11px;"></i>'}
+                            <span>${getDueLabel(p.dueDate)}</span>
+                        </div>
+                    </div>
+                </div>
+                ${canEdit() ? `
+                <div class="relative mt-2 pt-2 border-t border-w-100 flex justify-end">
+                    <button class="text-xs text-w-400 hover:text-pri-600 transition-colors flex items-center gap-1 move-btn" data-patient="${p.id}">
+                        <i class="fa-solid fa-arrows-left-right" style="font-size:10px;"></i> Move
+                    </button>
+                    <div class="move-dropdown" id="move-dd-${p.id}">
+                        ${stages.map(s => `
+                            <div class="move-dropdown-item ${s.id === p.stage ? 'current' : ''}" data-to="${s.id}" data-pid="${p.id}">
+                                <i class="fa-solid ${s.icon}" style="color:${s.color}; font-size:12px; width:16px; text-align:center;"></i>
+                                <span>${s.name}</span>
+                                ${s.id === p.stage ? '<i class="fa-solid fa-check ml-auto text-xs"></i>' : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>` : ''}
+            </div>
+        `;
+    }
+
+    /* ============================================================
+       RENDER: PATIENTS TABLE
+       ============================================================ */
+    function renderPatients() {
+        const filtered = getFilteredPatients();
+        return `
+            <div class="mb-5 flex items-center justify-between animate-in">
+                <div>
+                    <h1 class="font-display text-2xl font-bold text-w-900">Patients</h1>
+                    <p class="text-w-500 text-sm mt-1">${filtered.length} patient${filtered.length!==1?'s':''} in the system</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-w-200 overflow-hidden animate-in delay-1">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Stage</th>
+                            <th>Next Action</th>
+                            <th>Due Date</th>
+                            <th>Cycle</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtered.map(p => {
+                            const stg = getStage(p.stage);
+                            const dueStatus = getDueStatus(p.dueDate);
+                            return `
+                            <tr data-patient="${p.id}">
+                                <td>
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold" style="background:${stg.color};">${getInitials(p.name)}</div>
+                                        <div>
+                                            <div class="font-medium text-w-800">${p.name}</div>
+                                            <div class="text-xs text-w-400">Age ${p.age}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg" style="background:${stg.color}12; color:${stg.color};">
+                                        <i class="fa-solid ${stg.icon}" style="font-size:10px;"></i> ${stg.name}
+                                    </span>
+                                </td>
+                                <td class="text-w-600 text-sm">${p.nextAction}</td>
+                                <td>
+                                    <span class="text-sm ${dueStatus==='overdue'?'text-red-600 font-semibold':dueStatus==='soon'?'text-amber-600':'text-w-600'}">${formatDate(p.dueDate)}</span>
+                                </td>
+                                <td><span class="cycle-badge">Cycle ${p.treatmentCycle}</span></td>
+                                <td>
+                                    ${p.overdue ? '<span class="inline-flex items-center gap-1 text-xs font-semibold text-red-600"><div class="overdue-pulse" style="width:6px;height:6px;"></div> Overdue</span>' : '<span class="inline-flex items-center gap-1 text-xs font-semibold text-green-600"><i class="fa-solid fa-circle" style="font-size:5px;"></i> On Track</span>'}
+                                </td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+                ${filtered.length === 0 ? '<div class="text-center py-12 text-w-400 text-sm">No patients found</div>' : ''}
+            </div>
+        `;
+    }
+
+    /* ============================================================
+       RENDER: DAILY ACTIONS
+       ============================================================ */
+    function renderActions() {
+        const overdue = patients.filter(p => p.overdue).sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate));
+        const today = patients.filter(p => !p.overdue && getDueStatus(p.dueDate) === 'soon');
+        const upcoming = patients.filter(p => !p.overdue && getDueStatus(p.dueDate) === 'normal').sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0, 5);
+
+        return `
+            <div class="mb-5 animate-in">
+                <h1 class="font-display text-2xl font-bold text-w-900">Daily Actions</h1>
+                <p class="text-w-500 text-sm mt-1">Tasks requiring attention, sorted by urgency</p>
+            </div>
+
+            ${overdue.length > 0 ? `
+            <div class="mb-6 animate-in delay-1">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-2 h-2 rounded-full bg-red-500"></div>
+                    <h3 class="font-display font-semibold text-w-800 text-sm">Overdue</h3>
+                    <span class="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">${overdue.length}</span>
+                </div>
+                ${overdue.map(p => renderActionItem(p, 'overdue')).join('')}
+            </div>` : ''}
+
+            ${today.length > 0 ? `
+            <div class="mb-6 animate-in delay-2">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-2 h-2 rounded-full bg-amber-500"></div>
+                    <h3 class="font-display font-semibold text-w-800 text-sm">Due Soon</h3>
+                    <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">${today.length}</span>
+                </div>
+                ${today.map(p => renderActionItem(p, 'today')).join('')}
+            </div>` : ''}
+
+            <div class="animate-in delay-3">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-2 h-2 rounded-full bg-pri-500"></div>
+                    <h3 class="font-display font-semibold text-w-800 text-sm">Upcoming</h3>
+                    <span class="text-xs font-bold text-pri-600 bg-pri-50 px-2 py-0.5 rounded-full">${upcoming.length}</span>
+                </div>
+                ${upcoming.length === 0 ? '<div class="text-center py-8 text-w-400 text-sm">No upcoming actions</div>' :
+                upcoming.map(p => renderActionItem(p, 'upcoming')).join('')}
+            </div>
+        `;
+    }
+
+    function renderActionItem(p, urgency) {
+        const stg = getStage(p.stage);
+        return `
+            <div class="action-item urgency-${urgency}" data-patient="${p.id}">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold flex-shrink-0" style="background:${stg.color};">${getInitials(p.name)}</div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-w-800 text-sm">${p.name}</span>
+                        <span class="cycle-badge">C${p.treatmentCycle}</span>
+                    </div>
+                    <div class="text-sm text-w-500 mt-0.5">${p.nextAction}</div>
+                </div>
+                <div class="text-right flex-shrink-0">
+                    <div class="text-xs font-semibold ${urgency==='overdue'?'text-red-600':urgency==='today'?'text-amber-600':'text-w-500'}">${getDueLabel(p.dueDate)}</div>
+                    <div class="text-xs text-w-400 mt-0.5">${stg.name}</div>
+                </div>
+                ${canEdit() ? `
+                <div class="flex gap-2 flex-shrink-0">
+                    <button class="btn-secondary btn-sm remind-btn" data-pid="${p.id}" title="Send Reminder"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+                    <button class="btn-primary btn-sm complete-btn" data-pid="${p.id}" title="Mark Complete"><i class="fa-solid fa-check text-xs"></i></button>
+                </div>` : ''}
+            </div>
+        `;
+    }
+
+    /* ============================================================
+       RENDER: REMINDERS
+       ============================================================ */
+    function renderReminders() {
+        const overdue = patients.filter(p => p.overdue);
+        const soon = patients.filter(p => !p.overdue && getDueStatus(p.dueDate) !== 'normal');
+        const all = [...overdue, ...soon].sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+        return `
+            <div class="mb-5 flex items-center justify-between animate-in">
+                <div>
+                    <h1 class="font-display text-2xl font-bold text-w-900">Reminders</h1>
+                    <p class="text-w-500 text-sm mt-1">Automated alerts for overdue and upcoming follow-ups</p>
+                </div>
+                ${canEdit() ? `<button class="btn-secondary btn-sm" id="sendAllReminders"><i class="fa-solid fa-paper-plane text-xs"></i> Send All Reminders</button>` : ''}
+            </div>
+
+            ${all.length === 0 ? '<div class="bg-white rounded-2xl border border-w-200 p-12 text-center animate-in"><i class="fa-solid fa-bell-slash text-4xl text-w-300 mb-3 block"></i><h3 class="font-display font-semibold text-w-600 mb-1">All Clear</h3><p class="text-w-400 text-sm">No reminders pending at this time.</p></div>' : `
+            <div class="space-y-3">
+                ${all.map(p => {
+                    const stg = getStage(p.stage);
+                    const isOverdue = p.overdue;
+                    return `
+                    <div class="bg-white rounded-2xl border ${isOverdue ? 'border-red-200' : 'border-amber-200'} p-5 flex items-center gap-5 animate-in" data-patient="${p.id}" style="cursor:pointer;">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${isOverdue ? '#FEE2E2' : '#FEF3C7'}; color:${isOverdue ? '#DC2626' : '#D97706'};">
+                            <i class="fa-solid ${isOverdue ? 'fa-circle-exclamation' : 'fa-clock'} text-lg"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-semibold text-w-800">${p.name}</span>
+                                <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:${stg.color}12; color:${stg.color};">${stg.name}</span>
+                            </div>
+                            <div class="text-sm text-w-600">${p.nextAction}</div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <div class="text-sm font-bold ${isOverdue ? 'text-red-600' : 'text-amber-600'}">${getDueLabel(p.dueDate)}</div>
+                            <div class="text-xs text-w-400 mt-0.5">${formatDate(p.dueDate)}</div>
+                        </div>
+                        ${canEdit() ? `
+                        <button class="btn-secondary btn-sm remind-btn flex-shrink-0" data-pid="${p.id}">
+                            <i class="fa-solid fa-paper-plane text-xs"></i> Remind
+                        </button>` : ''}
+                    </div>`;
+                }).join('')}
+            </div>`}
+        `;
+    }
+
+    /* ============================================================
+       RENDER: DETAIL PANEL
+       ============================================================ */
+    function renderDetailPanel(patientId) {
+        const p = getPatient(patientId);
+        if (!p) return;
+        const stg = getStage(p.stage);
+        const stgIdx = getStageIndex(p.stage);
+        const dueStatus = getDueStatus(p.dueDate);
+
+        document.getElementById('detailPanelBody').innerHTML = `
+            <!-- Header -->
+            <div class="p-6 border-b border-w-200 flex items-center justify-between" style="background:linear-gradient(135deg, ${stg.color}08, ${stg.color}03);">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-lg" style="background:${stg.color};">${getInitials(p.name)}</div>
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-w-900">${p.name}</h2>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-lg" style="background:${stg.color}15; color:${stg.color};">
+                            <i class="fa-solid ${stg.icon}" style="font-size:10px;"></i> ${stg.name}
+                        </span>
+                    </div>
+                </div>
+                <button class="w-8 h-8 rounded-lg flex items-center justify-center text-w-400 hover:text-w-700 hover:bg-w-100 transition-all" id="closeDetailBtn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6">
+                ${isViewOnly() ? '<div class="view-only-badge mb-4"><i class="fa-solid fa-eye"></i> Clinician — View Only</div>' : ''}
+
+                <!-- Progress -->
+                <div class="mb-6">
+                    <h4 class="text-xs font-semibold text-w-400 uppercase tracking-wider mb-3">Treatment Progress</h4>
+                    <div class="progress-track">
+                        ${stages.map((s, i) => `
+                            ${i > 0 ? `<div class="progress-line ${i <= stgIdx ? 'completed' : ''}"></div>` : ''}
+                            <div class="progress-step ${i < stgIdx ? 'completed' : ''} ${i === stgIdx ? 'active' : ''}">
+                                <div class="progress-dot">${i < stgIdx ? '<i class="fa-solid fa-check" style="font-size:10px;"></i>' : (i+1)}</div>
+                                <span class="progress-label">${s.name.replace(' Done','').replace(' Pending','')}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Next Action -->
+                <div class="bg-w-50 rounded-xl p-4 mb-6 border border-w-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-xs font-semibold text-w-400 uppercase tracking-wider">Next Action</h4>
+                        <div class="card-due ${dueStatus}" style="font-size:12px;">
+                            ${p.overdue ? '<div class="overdue-pulse" style="width:6px;height:6px;"></div>' : ''}
+                            <span>${getDueLabel(p.dueDate)}</span>
+                        </div>
+                    </div>
+                    <div class="text-sm font-semibold text-w-800">${p.nextAction}</div>
+                    <div class="text-xs text-w-400 mt-1">${formatDate(p.dueDate)}</div>
+                </div>
+
+                <!-- Info Grid -->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-white rounded-xl p-4 border border-w-200">
+                        <div class="text-xs text-w-400 mb-1">Age</div>
+                        <div class="text-sm font-semibold text-w-800">${p.age}</div>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-w-200">
+                        <div class="text-xs text-w-400 mb-1">Treatment Cycle</div>
+                        <div class="text-sm font-semibold text-w-800">Cycle ${p.treatmentCycle}</div>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-w-200">
+                        <div class="text-xs text-w-400 mb-1">Phone</div>
+                        <div class="text-sm font-semibold text-w-800">${isViewOnly() ? p.phone.replace(/(\d{3})\)(\d{3})/, '$1)***') : p.phone}</div>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-w-200">
+                        <div class="text-xs text-w-400 mb-1">Start Date</div>
+                        <div class="text-sm font-semibold text-w-800">${formatDate(p.startDate)}</div>
+                    </div>
+                </div>
+
+                ${!isViewOnly() ? `
+                <div class="bg-white rounded-xl p-4 border border-w-200 mb-6">
+                    <div class="text-xs text-w-400 mb-1">Email</div>
+                    <div class="text-sm font-semibold text-w-800">${p.email}</div>
+                </div>` : ''}
+
+                <!-- Notes -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-xs font-semibold text-w-400 uppercase tracking-wider">Notes</h4>
+                        ${canEdit() ? `<button class="text-xs text-pri-600 font-semibold hover:text-pri-700" id="editNotesBtn">Edit</button>` : ''}
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-w-200" id="notesDisplay">
+                        <p class="text-sm text-w-600 leading-relaxed">${p.notes || 'No notes added.'}</p>
+                    </div>
+                    <div id="notesEditor" class="hidden">
+                        <textarea class="form-input w-full" rows="3" id="notesTextarea">${p.notes || ''}</textarea>
+                        <div class="flex gap-2 mt-2">
+                            <button class="btn-primary btn-sm" id="saveNotesBtn">Save</button>
+                            <button class="btn-secondary btn-sm" id="cancelNotesBtn">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                ${canEdit() ? `
+                <div class="space-y-2">
+                    ${stgIdx < stages.length - 1 ? `
+                    <button class="btn-primary w-full justify-center" id="moveNextBtn">
+                        <i class="fa-solid fa-arrow-right text-sm"></i> Move to ${stages[stgIdx+1].name}
+                    </button>` : `
+                    <button class="btn-primary w-full justify-center" id="resetCycleBtn">
+                        <i class="fa-solid fa-arrow-rotate-right text-sm"></i> Start New Cycle
+                    </button>`}
+                    <div class="grid grid-cols-2 gap-2">
+                        <button class="btn-secondary justify-center" id="sendReminderBtn"><i class="fa-solid fa-paper-plane text-xs"></i> Send Reminder</button>
+                        ${canDelete() ? `<button class="btn-secondary btn-danger justify-center" id="deletePatientBtn"><i class="fa-solid fa-trash text-xs"></i> Remove</button>` : ''}
+                    </div>
+                </div>` : ''}
+            </div>
+        `;
+
+        // Wire up detail panel events
+        document.getElementById('closeDetailBtn').addEventListener('click', closeDetailPanel);
+        if (canEdit()) {
+            const editBtn = document.getElementById('editNotesBtn');
+            const saveBtn = document.getElementById('saveNotesBtn');
+            const cancelBtn = document.getElementById('cancelNotesBtn');
+            if (editBtn) editBtn.addEventListener('click', () => {
+                document.getElementById('notesDisplay').classList.add('hidden');
+                document.getElementById('notesEditor').classList.remove('hidden');
+                document.getElementById('notesTextarea').focus();
+            });
+            if (saveBtn) saveBtn.addEventListener('click', () => {
+                p.notes = document.getElementById('notesTextarea').value;
+                document.getElementById('notesDisplay').classList.remove('hidden');
+                document.getElementById('notesEditor').classList.add('hidden');
+                document.getElementById('notesDisplay').querySelector('p').textContent = p.notes || 'No notes added.';
+                showToast('Notes saved successfully', 'success');
+            });
+            if (cancelBtn) cancelBtn.addEventListener('click', () => {
+                document.getElementById('notesDisplay').classList.remove('hidden');
+                document.getElementById('notesEditor').classList.add('hidden');
+            });
+            const moveNextBtn = document.getElementById('moveNextBtn');
+            if (moveNextBtn) moveNextBtn.addEventListener('click', () => {
+                movePatient(p.id, stages[stgIdx + 1].id);
+            });
+            const resetBtn = document.getElementById('resetCycleBtn');
+            if (resetBtn) resetBtn.addEventListener('click', () => {
+                p.treatmentCycle++;
+                p.stage = 'payment';
+                p.overdue = false;
+                p.nextAction = 'Send payment link for cycle ' + p.treatmentCycle;
+                const newDue = new Date(); newDue.setDate(newDue.getDate() + 3);
+                p.dueDate = newDue.toISOString().split('T')[0];
+                p.notes = `Started cycle ${p.treatmentCycle}. ${p.notes}`;
+                showToast(`${p.name} moved to new cycle ${p.treatmentCycle}`, 'success');
+                renderDetailPanel(p.id);
+                renderContent();
+                renderNotifBadge();
+            });
+            const sendBtn = document.getElementById('sendReminderBtn');
+            if (sendBtn) sendBtn.addEventListener('click', () => {
+                showToast(`Reminder sent to ${p.name}`, 'success');
+            });
+            const deleteBtn = document.getElementById('deletePatientBtn');
+            if (deleteBtn) deleteBtn.addEventListener('click', () => {
+                patients = patients.filter(pt => pt.id !== p.id);
+                closeDetailPanel();
+                renderContent();
+                renderNav();
+                renderNotifBadge();
+                showToast(`${p.name} removed from the system`, 'warning');
+            });
+        }
+    }
+
+    function openDetailPanel(patientId) {
+        state.selectedPatientId = patientId;
+        state.detailOpen = true;
+        renderDetailPanel(patientId);
+        document.getElementById('detailPanel').classList.add('open');
+        document.getElementById('detailOverlay').classList.add('open');
+    }
+
+    function closeDetailPanel() {
+        state.detailOpen = false;
+        state.selectedPatientId = null;
+        document.getElementById('detailPanel').classList.remove('open');
+        document.getElementById('detailOverlay').classList.remove('open');
+    }
+
+    /* ============================================================
+       RENDER: ADD PATIENT MODAL
+       ============================================================ */
+    function renderAddModal() {
+        document.getElementById('addModalBox').innerHTML = `
+            <div class="p-6 border-b border-w-200 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display font-bold text-lg text-w-900">Add New Patient</h2>
+                    <p class="text-w-400 text-sm mt-0.5">Enter patient details to begin tracking</p>
+                </div>
+                <button class="w-8 h-8 rounded-lg flex items-center justify-center text-w-400 hover:text-w-700 hover:bg-w-100 transition-all" id="closeModalBtn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="form-group">
+                        <label class="form-label">Full Name *</label>
+                        <input type="text" class="form-input" id="newName" placeholder="e.g. Jane Smith">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Age *</label>
+                        <input type="number" class="form-input" id="newAge" placeholder="e.g. 35" min="1" max="120">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone *</label>
+                        <input type="tel" class="form-input" id="newPhone" placeholder="(555) 000-0000">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" id="newEmail" placeholder="patient@email.com">
+                    </div>
+                    <div class="form-group col-span-2">
+                        <label class="form-label">Initial Stage</label>
+                        <select class="form-input form-select" id="newStage">
+                            ${stages.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group col-span-2">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-input" rows="2" id="newNotes" placeholder="Any initial notes..."></textarea>
+                    </div>
+                </div>
+                <div id="formError" class="text-sm text-red-600 font-medium mb-3 hidden"></div>
+                <div class="flex gap-3 mt-2">
+                    <button class="btn-primary flex-1 justify-center" id="submitPatientBtn">
+                        <i class="fa-solid fa-plus text-sm"></i> Add Patient
+                    </button>
+                    <button class="btn-secondary" id="cancelModalBtn">Cancel</button>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeAddModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeAddModal);
+        document.getElementById('submitPatientBtn').addEventListener('click', submitNewPatient);
+        document.getElementById('newName').focus();
+    }
+
+    function openAddModal() {
+        state.addModalOpen = true;
+        renderAddModal();
+        document.getElementById('addModal').classList.add('open');
+    }
+
+    function closeAddModal() {
+        state.addModalOpen = false;
+        document.getElementById('addModal').classList.remove('open');
+    }
+
+    function submitNewPatient() {
+        const name = document.getElementById('newName').value.trim();
+        const age = parseInt(document.getElementById('newAge').value);
+        const phone = document.getElementById('newPhone').value.trim();
+        const email = document.getElementById('newEmail').value.trim();
+        const stage = document.getElementById('newStage').value;
+        const notes = document.getElementById('newNotes').value.trim();
+        const errEl = document.getElementById('formError');
+
+        if (!name || !age || !phone) {
+            errEl.textContent = 'Please fill in all required fields (Name, Age, Phone).';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        if (age < 1 || age > 120) {
+            errEl.textContent = 'Please enter a valid age (1-120).';
+            errEl.classList.remove('hidden');
+            return;
+        }
+
+        const stg = getStage(stage);
+        const dueDate = new Date(); dueDate.setDate(dueDate.getDate() + 3);
+        patients.push({
+            id: nextId++, name, age, phone, email: email || '', stage,
+            nextAction: getStageDefaultAction(stage), dueDate: dueDate.toISOString().split('T')[0],
+            notes, treatmentCycle: 1, startDate: new Date().toISOString().split('T')[0], overdue: false
+        });
+
+        closeAddModal();
+        renderContent();
+        renderNav();
+        renderNotifBadge();
+        showToast(`${name} added successfully`, 'success');
+    }
+
+    function getStageDefaultAction(stageId) {
+        const map = {
+            consultation: 'Schedule lab appointment',
+            labs: 'Review lab results for eligibility',
+            payment: 'Send payment link',
+            prescription: 'Submit prescription to pharmacy',
+            treatment: 'Monitor treatment progress',
+            followup: 'Schedule monthly follow-up',
+            new_cycle: 'Send new payment link',
+        };
+        return map[stageId] || 'Review patient status';
+    }
+
+    /* ============================================================
+       MOVE PATIENT
+       ============================================================ */
+    function movePatient(patientId, newStageId) {
+        const p = getPatient(patientId);
+        if (!p) return;
+        const oldStage = p.stage;
+        p.stage = newStageId;
+        p.overdue = false;
+        p.nextAction = getStageDefaultAction(newStageId);
+        const dueDate = new Date(); dueDate.setDate(dueDate.getDate() + 5);
+        p.dueDate = dueDate.toISOString().split('T')[0];
+
+        const newStageName = getStage(newStageId).name;
+        showToast(`${p.name} moved to ${newStageName}`, 'success');
+
+        if (state.detailOpen && state.selectedPatientId === patientId) {
+            renderDetailPanel(patientId);
+        }
+        renderContent();
+        renderNav();
+        renderNotifBadge();
+    }
+
+    /* ============================================================
+       DRAG AND DROP
+       ============================================================ */
+    let draggedPatientId = null;
+
+    function initDragDrop() {
+        const container = document.getElementById('kanbanContainer');
+        if (!container) return;
+
+        container.addEventListener('dragstart', (e) => {
+            const card = e.target.closest('.patient-card');
+            if (!card) return;
+            draggedPatientId = parseInt(card.dataset.patient);
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedPatientId);
+        });
+
+        container.addEventListener('dragend', (e) => {
+            const card = e.target.closest('.patient-card');
+            if (card) card.classList.remove('dragging');
+            document.querySelectorAll('.kanban-col').forEach(col => col.classList.remove('drag-over'));
+            draggedPatientId = null;
+        });
+
+        container.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const col = e.target.closest('.kanban-col');
+            if (col) {
+                document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+                col.classList.add('drag-over');
+            }
+        });
+
+        container.addEventListener('dragleave', (e) => {
+            const col = e.target.closest('.kanban-col');
+            if (col && !col.contains(e.relatedTarget)) col.classList.remove('drag-over');
+        });
+
+        container.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const col = e.target.closest('.kanban-col');
+            if (!col || !draggedPatientId) return;
+            const newStage = col.dataset.stage;
+            const p = getPatient(draggedPatientId);
+            if (p && p.stage !== newStage) {
+                movePatient(draggedPatientId, newStage);
+            }
+            col.classList.remove('drag-over');
+        });
+    }
+
+    /* ============================================================
+       CONTENT ROUTER
+       ============================================================ */
+    function renderContent() {
+        const area = document.getElementById('contentArea');
+        switch (state.currentView) {
+            case 'dashboard': area.innerHTML = renderDashboard(); break;
+            case 'pipeline': area.innerHTML = renderPipeline(); initDragDrop(); break;
+            case 'patients': area.innerHTML = renderPatients(); break;
+            case 'actions': area.innerHTML = renderActions(); break;
+            case 'reminders': area.innerHTML = renderReminders(); break;
+        }
+        attachContentEvents();
+    }
+
+    function attachContentEvents() {
+        // Patient card clicks
+        document.querySelectorAll('[data-patient]').forEach(el => {
+            if (el.closest('.move-dropdown-item') || el.classList.contains('move-btn') || el.classList.contains('remind-btn') || el.classList.contains('complete-btn')) return;
+            el.addEventListener('click', () => {
+                const pid = parseInt(el.dataset.patient);
+                openDetailPanel(pid);
+            });
+        });
+
+        // Move dropdowns
+        document.querySelectorAll('.move-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const pid = btn.dataset.patient;
+                // Close all other dropdowns
+                document.querySelectorAll('.move-dropdown.open').forEach(dd => {
+                    if (dd.id !== 'move-dd-' + pid) dd.classList.remove('open');
+                });
+                document.getElementById('move-dd-' + pid).classList.toggle('open');
+            });
+        });
+
+        document.querySelectorAll('.move-dropdown-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const pid = parseInt(item.dataset.pid);
+                const toStage = item.dataset.to;
+                document.querySelectorAll('.move-dropdown.open').forEach(dd => dd.classList.remove('open'));
+                const p = getPatient(pid);
+                if (p && p.stage !== toStage) movePatient(pid, toStage);
+            });
+        });
+
+        // Remind buttons
+        document.querySelectorAll('.remind-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const p = getPatient(parseInt(btn.dataset.pid));
+                if (p) showToast(`Reminder sent to ${p.name}`, 'success');
+            });
+        });
+
+        // Complete buttons (move to next stage)
+        document.querySelectorAll('.complete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const p = getPatient(parseInt(btn.dataset.pid));
+                if (p) {
+                    const idx = getStageIndex(p.stage);
+                    if (idx < stages.length - 1) movePatient(p.id, stages[idx + 1].id);
+                }
+            });
+        });
+
+        // Send all reminders
+        const sendAllBtn = document.getElementById('sendAllReminders');
+        if (sendAllBtn) {
+            sendAllBtn.addEventListener('click', () => {
+                const count = patients.filter(p => p.overdue || getDueStatus(p.dueDate) !== 'normal').length;
+                showToast(`${count} reminder${count !== 1 ? 's' : ''} sent successfully`, 'success');
+            });
+        }
+    }
+
+    /* ============================================================
+       CLOSE DROPDOWNS ON OUTSIDE CLICK
+       ============================================================ */
+    document.addEventListener('click', (e) => {
+        // Close move dropdowns
+        if (!e.target.closest('.move-btn') && !e.target.closest('.move-dropdown')) {
+            document.querySelectorAll('.move-dropdown.open').forEach(dd => dd.classList.remove('open'));
+        }
+        // Close notif dropdown
+        if (!e.target.closest('#notifWrapper')) {
+            toggleNotif(false);
+        }
+    });
+
+    /* ============================================================
+       INIT
+       ============================================================ */
+    function init() {
+        renderNav();
+        renderContent();
+        renderNotifBadge();
+        renderNotifDropdown();
+
+        // Role selector
+        document.getElementById('roleSelect').addEventListener('change', (e) => {
+            state.role = e.target.value;
+            updateRoleUI();
+            showToast(`Switched to ${state.role} role`, 'info');
+        });
+
+        // Search
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            state.searchQuery = e.target.value.trim();
+            if (['pipeline', 'patients'].includes(state.currentView)) renderContent();
+        });
+
+        // Add patient
+        document.getElementById('addPatientBtn').addEventListener('click', openAddModal);
+
+        // Notifications
+        document.getElementById('notifBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            renderNotifDropdown();
+            toggleNotif();
+        });
+
+        // Detail overlay close
+        document.getElementById('detailOverlay').addEventListener('click', closeDetailPanel);
+
+        // Modal overlay close
+        document.getElementById('addModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('addModal')) closeAddModal();
+        });
+
+        // Keyboard
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (state.addModalOpen) closeAddModal();
+                else if (state.detailOpen) closeDetailPanel();
+                toggleNotif(false);
+            }
+        });
+
+        // Show welcome toast
+        setTimeout(() => showToast('Welcome to ClinicFlow — 4 overdue actions need attention', 'warning'), 800);
+    }
+
+    init();
+    </script>
+</body>
+</html>
